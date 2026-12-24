@@ -1,0 +1,121 @@
+/* ==========================================================================
+   SOLARIS AI - Global Design System & Theme Variables
+   Style: Dark Energy Tech (Inspired by clean dark-green SaaS dashboards)
+   ========================================================================== */
+
+:root {
+  /* --- Color Palette: Backgrounds & Surfaces --- */
+  --bg-main: #060b09;          /* Deep dark obsidian-green canvas */
+  --bg-sidebar: #09120e;       /* Slightly elevated sidebar background */
+  --bg-card: #0e1a14;          /* Card container surface */
+  --bg-card-hover: #13231b;    /* Hover state for interactive cards */
+
+  /* --- Color Palette: Brand & Energy Accents --- */
+  --accent-green: #4ade80;     /* Primary energetic mint green */
+  --accent-green-dim: rgba(74, 222, 128, 0.14);
+  --accent-solar: #f59e0b;     /* Subtle amber/gold for solar production */
+  --accent-solar-dim: rgba(245, 158, 11, 0.14);
+
+  /* --- Color Palette: Status Indicators --- */
+  --status-good: #4ade80;      /* Optimal / Good */
+  --status-warning: #facc15;   /* Warning / Medium load */
+  --status-critical: #f87171;  /* Critical / High load or alert */
+
+  /* --- Color Palette: Typography --- */
+  --text-primary: #f1f5f3;     /* Main readable off-white */
+  --text-secondary: #94a39b;   /* Muted green-gray labels */
+  --text-muted: #5d6e65;       /* Subtle timestamps & hints */
+
+  /* --- Borders & Shadows --- */
+  --border-subtle: rgba(74, 222, 128, 0.12);
+  --border-focus: rgba(74, 222, 128, 0.45);
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.45);
+
+  /* --- Layout & Spacing --- */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --transition-fast: 0.2s ease;
+}
+
+/* ==========================================================================
+   CSS Reset & Base Typography
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.6;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+/* ==========================================================================
+   Reusable Layout Utilities
+   ========================================================================== */
+
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background-color: var(--accent-green);
+  color: #05110b;
+  font-weight: 600;
+  padding: 12px 24px;
+  border-radius: var(--radius-sm);
+  transition: transform var(--transition-fast), opacity var(--transition-fast);
+}
+
+.btn-primary:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background-color: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  font-weight: 500;
+  padding: 12px 24px;
+  border-radius: var(--radius-sm);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.btn-secondary:hover {
+  background-color: var(--bg-card-hover);
+  border-color: var(--border-focus);
+}

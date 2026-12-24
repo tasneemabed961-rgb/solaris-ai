@@ -1,0 +1,125 @@
+/* ==========================================================================
+   SOLARIS AI - Properties & Solar Systems Page Styles
+   ========================================================================== */
+
+.properties-main {
+  flex: 1;
+  padding: 40px 0 64px;
+}
+
+.properties-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.properties-header h1 {
+  font-size: 1.85rem;
+  font-weight: 700;
+}
+
+.properties-header p {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.properties-grid {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.panel-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 24px;
+}
+
+.panel-card h2 {
+  font-size: 1.1rem;
+  margin-bottom: 16px;
+}
+
+.stack-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.property-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.property-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 22px;
+}
+
+.property-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.property-meta {
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+
+.type-badge {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: var(--accent-green-dim);
+  color: var(--accent-green);
+  border: 1px solid var(--border-subtle);
+}
+
+.systems-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.system-tile {
+  background-color: var(--bg-sidebar);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+}
+
+.system-tile h4 {
+  font-size: 0.96rem;
+  margin-bottom: 6px;
+}
+
+.system-tile p {
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+
+.empty-state {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  padding: 24px 0;
+}
+
+@media (max-width: 960px) {
+  .properties-grid {
+    grid-template-columns: 1fr;
+  }
+}

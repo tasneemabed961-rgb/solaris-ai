@@ -1,6 +1,5 @@
 // ============================================================================
 // SOLARIS AI - Express Backend Entry Point
-// Configures middleware, API routes, health check, and error handlers.
 // ============================================================================
 
 require('dotenv').config();
@@ -9,6 +8,7 @@ const cors = require('cors');
 const { testDatabaseConnection } = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const propertyRoutes = require('./routes/propertyRoutes');
+const telemetryRoutes = require('./routes/telemetryRoutes');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
@@ -46,6 +46,7 @@ app.get('/api/health', async (_req, res) => {
 // --- API Routes ---
 app.use('/api/auth', authRoutes);
 app.use('/api/properties', propertyRoutes);
+app.use('/api/telemetry', telemetryRoutes);
 
 // --- 404 Fallback Handler ---
 app.use((_req, res) => {

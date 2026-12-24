@@ -11,6 +11,7 @@ const propertyRoutes = require('./routes/propertyRoutes');
 const telemetryRoutes = require('./routes/telemetryRoutes');
 const applianceRoutes = require('./routes/applianceRoutes');
 const simulatorRoutes = require('./routes/simulatorRoutes');
+const intelligenceRoutes = require('./routes/intelligenceRoutes');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
@@ -51,6 +52,7 @@ app.use('/api/properties', propertyRoutes);
 app.use('/api/telemetry', telemetryRoutes);
 app.use('/api/appliances', applianceRoutes);
 app.use('/api/simulator', simulatorRoutes);
+app.use('/api/intelligence', intelligenceRoutes);
 
 // --- 404 Fallback Handler ---
 app.use((_req, res) => {

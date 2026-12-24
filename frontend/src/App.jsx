@@ -10,6 +10,7 @@ import PropertiesPage from './pages/PropertiesPage';
 import DashboardPage from './pages/DashboardPage';
 import AppliancesPage from './pages/AppliancesPage';
 import SimulatorPage from './pages/SimulatorPage';
+import AdvisorPage from './pages/AdvisorPage';
 
 function App() {
   // --- Routes ---
@@ -23,6 +24,7 @@ function App() {
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/appliances" element={<AppliancesPage />} />
         <Route path="/simulator" element={<SimulatorPage />} />
+        <Route path="/advisor" element={<AdvisorPage />} />
       </Routes>
     </BrowserRouter>
   );

@@ -1,0 +1,90 @@
+/* ==========================================================================
+   SOLARIS AI - Navbar Styles
+   ========================================================================== */
+
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background-color: rgba(6, 11, 9, 0.88);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.navbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 72px;
+  gap: 20px;
+}
+
+/* --- Brand Logo --- */
+.navbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: 0.4px;
+}
+
+.navbar-logo-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background-color: var(--accent-green-dim);
+  border: 1px solid var(--border-focus);
+  color: var(--accent-green);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.navbar-brand span em {
+  font-style: normal;
+  color: var(--accent-green);
+}
+
+/* --- Navigation Links --- */
+.navbar-links {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.navbar-link {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  font-weight: 500;
+  transition: color var(--transition-fast);
+}
+
+.navbar-link:hover,
+.navbar-link.active {
+  color: var(--text-primary);
+}
+
+/* --- Actions --- */
+.navbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.navbar-btn-login {
+  padding: 9px 16px;
+  font-size: 0.9rem;
+}
+
+.navbar-btn-cta {
+  padding: 9px 18px;
+  font-size: 0.9rem;
+}
+
+/* --- Responsive Navigation --- */
+@media (max-width: 768px) {
+  .navbar-links {
+    display: none;
+  }
+}

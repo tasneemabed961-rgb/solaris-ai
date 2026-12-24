@@ -8,6 +8,8 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import PropertiesPage from './pages/PropertiesPage';
 import DashboardPage from './pages/DashboardPage';
+import AppliancesPage from './pages/AppliancesPage';
+import SimulatorPage from './pages/SimulatorPage';
 
 function App() {
   // --- Routes ---
@@ -19,6 +21,8 @@ function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/properties" element={<PropertiesPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/appliances" element={<AppliancesPage />} />
+        <Route path="/simulator" element={<SimulatorPage />} />
       </Routes>
     </BrowserRouter>
   );

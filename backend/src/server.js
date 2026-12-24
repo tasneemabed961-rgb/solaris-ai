@@ -9,6 +9,8 @@ const { testDatabaseConnection } = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const propertyRoutes = require('./routes/propertyRoutes');
 const telemetryRoutes = require('./routes/telemetryRoutes');
+const applianceRoutes = require('./routes/applianceRoutes');
+const simulatorRoutes = require('./routes/simulatorRoutes');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
@@ -47,6 +49,8 @@ app.get('/api/health', async (_req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/properties', propertyRoutes);
 app.use('/api/telemetry', telemetryRoutes);
+app.use('/api/appliances', applianceRoutes);
+app.use('/api/simulator', simulatorRoutes);
 
 // --- 404 Fallback Handler ---
 app.use((_req, res) => {

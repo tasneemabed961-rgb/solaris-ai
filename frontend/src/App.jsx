@@ -11,6 +11,7 @@ import DashboardPage from './pages/DashboardPage';
 import AppliancesPage from './pages/AppliancesPage';
 import SimulatorPage from './pages/SimulatorPage';
 import AdvisorPage from './pages/AdvisorPage';
+import AdminPage from './pages/AdminPage';
 
 function App() {
   // --- Routes ---
@@ -25,6 +26,7 @@ function App() {
         <Route path="/appliances" element={<AppliancesPage />} />
         <Route path="/simulator" element={<SimulatorPage />} />
         <Route path="/advisor" element={<AdvisorPage />} />
+        <Route path="/admin" element={<AdminPage />} />
       </Routes>
     </BrowserRouter>
   );

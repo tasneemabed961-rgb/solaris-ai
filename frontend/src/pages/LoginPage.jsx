@@ -1,6 +1,6 @@
 // ============================================================================
 // SOLARIS AI - Login Page
-// Authenticates users via email and password (API integration in Backend step).
+// Authenticates users against /api/auth/login and stores JWT session data.
 // ============================================================================
 
 import { useState } from 'react';
@@ -8,6 +8,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { LogIn } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import { apiRequest } from '../services/api';
 import './AuthPages.css';
 
 function LoginPage() {
@@ -28,22 +29,32 @@ function LoginPage() {
     if (error) setError('');
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
-    // Basic client-side validation before hitting the backend API
     if (!formData.email.trim() || !formData.password) {
       setError('Please enter both your email address and password.');
       return;
     }
 
     setIsSubmitting(true);
+    try {
+      const data = await apiRequest('/auth/login', {
+        method: 'POST',
+        body: {
+          email: formData.email,
+          password: formData.password,
+        },
+      });
 
-    // Temporary navigation placeholder until /api/auth/login is connected
-    setTimeout(() => {
+      localStorage.setItem('solaris_token', data.token);
+      localStorage.setItem('solaris_user', JSON.stringify(data.user));
+      navigate(data.user.role === 'admin' ? '/admin' : '/dashboard');
+    } catch (err) {
+      setError(err.message);
+    } finally {
       setIsSubmitting(false);
-      navigate('/dashboard');
-    }, 300);
+    }
   };
 
   // --- Render ---

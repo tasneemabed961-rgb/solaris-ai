@@ -1,6 +1,6 @@
 // ============================================================================
 // SOLARIS AI - Registration Page
-// Allows new users to register with an explicit role selection (Homeowner / Technician).
+// Registers new users via /api/auth/register with explicit role selection.
 // Note: Admin accounts must be provisioned on the backend, never self-assigned.
 // ============================================================================
 
@@ -9,6 +9,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { UserPlus } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import { apiRequest } from '../services/api';
 import './AuthPages.css';
 
 function RegisterPage() {
@@ -32,7 +33,7 @@ function RegisterPage() {
     if (error) setError('');
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
     if (!formData.fullName.trim() || !formData.email.trim()) {
@@ -51,12 +52,25 @@ function RegisterPage() {
     }
 
     setIsSubmitting(true);
+    try {
+      const data = await apiRequest('/auth/register', {
+        method: 'POST',
+        body: {
+          fullName: formData.fullName,
+          email: formData.email,
+          role: formData.role,
+          password: formData.password,
+        },
+      });
 
-    // Temporary navigation placeholder until /api/auth/register is connected
-    setTimeout(() => {
+      localStorage.setItem('solaris_token', data.token);
+      localStorage.setItem('solaris_user', JSON.stringify(data.user));
+      navigate('/dashboard');
+    } catch (err) {
+      setError(err.message);
+    } finally {
       setIsSubmitting(false);
-      navigate('/login');
-    }, 300);
+    }
   };
 
   // --- Render ---

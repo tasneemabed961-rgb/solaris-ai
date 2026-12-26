@@ -143,7 +143,6 @@ async function getDashboardData(req, res, next) {
     const currentLoadKw = latest ? Number(latest.load_kw) : 0;
     const currentSolarKw = latest ? Number(latest.solar_kw) : 0;
 
-    // Estimated backup hours & exact estimated cutoff clock time
     const backupHours = latest
       ? estimateBackupDurationHours({
           capacityKwh: batteryCapacity,
@@ -159,7 +158,6 @@ async function getDashboardData(req, res, next) {
         ? new Date(Date.now() + backupHours * 60 * 60 * 1000).toISOString()
         : null;
 
-    // Hourly Safe Load Budget: spread usable energy over 8 backup hours + live solar
     const usableEnergyKwh = calculateUsableEnergyKwh({
       capacityKwh: batteryCapacity,
       currentSocPct: currentSoc,
@@ -169,7 +167,6 @@ async function getDashboardData(req, res, next) {
       Math.min(inverterPowerKw, currentSolarKw + (usableEnergyKwh * dischargeEff) / 8).toFixed(2)
     );
 
-    // Overload Alert Check
     const overloadAlert =
       currentLoadKw > inverterPowerKw
         ? {

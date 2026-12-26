@@ -13,6 +13,7 @@ const applianceRoutes = require('./routes/applianceRoutes');
 const simulatorRoutes = require('./routes/simulatorRoutes');
 const intelligenceRoutes = require('./routes/intelligenceRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const technicianRoutes = require('./routes/technicianRoutes');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
@@ -55,6 +56,7 @@ app.use('/api/appliances', applianceRoutes);
 app.use('/api/simulator', simulatorRoutes);
 app.use('/api/intelligence', intelligenceRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/technician', technicianRoutes);
 
 // --- 404 Fallback Handler ---
 app.use((_req, res) => {

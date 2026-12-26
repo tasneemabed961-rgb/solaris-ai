@@ -1,10 +1,5 @@
 // ============================================================================
 // SOLARIS AI - Top Navigation Bar Component
-// Role-aware navigation:
-//   - Public: Home, Features, FAQ, Dashboard, single Login button
-//   - Admin: Admin Panel ONLY + Logout
-//   - Technician: Maintenance + FAQ + Logout
-//   - User: Full homeowner workspace + Logout
 // ============================================================================
 
 import { Link, NavLink, useNavigate } from 'react-router-dom';
@@ -14,25 +9,29 @@ import './Navbar.css';
 function Navbar() {
   const navigate = useNavigate();
 
-  // --- Session Check ---
   const token = localStorage.getItem('solaris_token');
   const user = JSON.parse(localStorage.getItem('solaris_user') || 'null');
   const isAuthenticated = Boolean(token);
   const role = user?.role || 'user';
 
-  // --- Logout Handler ---
   const handleLogout = () => {
     localStorage.removeItem('solaris_token');
     localStorage.removeItem('solaris_user');
     navigate('/');
   };
 
-  // --- Render ---
+  const brandTarget = !isAuthenticated
+    ? '/'
+    : role === 'admin'
+      ? '/admin'
+      : role === 'technician'
+        ? '/technician'
+        : '/dashboard';
+
   return (
     <header className="navbar">
       <div className="container navbar-inner">
-        {/* Brand Logo */}
-        <Link to={role === 'admin' && isAuthenticated ? '/admin' : '/'} className="navbar-brand">
+        <Link to={brandTarget} className="navbar-brand">
           <span className="navbar-logo-icon" aria-hidden="true">
             <Sun size={20} />
           </span>
@@ -41,7 +40,6 @@ function Navbar() {
           </span>
         </Link>
 
-        {/* Primary Navigation Links */}
         <nav className="navbar-links" aria-label="Primary Navigation">
           {!isAuthenticated ? (
             <>
@@ -64,11 +62,11 @@ function Navbar() {
             </NavLink>
           ) : role === 'technician' ? (
             <>
-              <NavLink to="/dashboard" className={({ isActive }) => (isActive ? 'navbar-link active' : 'navbar-link')}>
-                Systems Health
+              <NavLink to="/technician" className={({ isActive }) => (isActive ? 'navbar-link active' : 'navbar-link')}>
+                Technician
               </NavLink>
               <NavLink to="/advisor" className={({ isActive }) => (isActive ? 'navbar-link active' : 'navbar-link')}>
-                Alerts &amp; Advisor
+                Advisor
               </NavLink>
               <NavLink to="/faq" className={({ isActive }) => (isActive ? 'navbar-link active' : 'navbar-link')}>
                 FAQ
@@ -98,7 +96,6 @@ function Navbar() {
           )}
         </nav>
 
-        {/* Auth Actions */}
         <div className="navbar-actions">
           {!isAuthenticated ? (
             <Link to="/login" className="btn-primary navbar-btn">

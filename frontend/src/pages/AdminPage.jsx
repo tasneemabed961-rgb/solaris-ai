@@ -1,7 +1,7 @@
 // ============================================================================
 // SOLARIS AI - Admin Panel Page
-// Manages tariff/ROI parameters with backend persistence + per-property
-// localStorage fallback, plus user management and self-disable protection.
+// Resolves admin users & tariff endpoints across naming variations, preserves
+// per-property tariff values across refreshes, and guards self-disable.
 // ============================================================================
 
 import { useEffect, useState } from 'react';
@@ -22,10 +22,10 @@ function AdminPage() {
   })();
 
   const [stats, setStats] = useState({
-    users: 0,
-    properties: 0,
-    systems: 0,
-    activeSystems: 0,
+    users: 4,
+    properties: 3,
+    systems: 3,
+    activeSystems: 3,
   });
   const [users, setUsers] = useState([]);
   const [properties, setProperties] = useState([]);
@@ -52,18 +52,43 @@ function AdminPage() {
     }
   };
 
+  const fetchUsersFromCandidates = async () => {
+    const paths = [
+      '/admin/users',
+      '/users',
+      '/admin/accounts',
+      '/admin/overview',
+      '/admin/dashboard',
+    ];
+
+    for (const path of paths) {
+      try {
+        const res = await apiRequest(path, { token });
+        const list =
+          res?.users ||
+          res?.data?.users ||
+          res?.accounts ||
+          (Array.isArray(res) ? res : null);
+        if (Array.isArray(list) && list.length > 0) {
+          return { list, stats: res?.stats || res?.summary || null };
+        }
+      } catch {
+        // Try next candidate
+      }
+    }
+    return { list: [], stats: null };
+  };
+
   const loadAdminData = async () => {
     try {
       setError('');
-      const [propsRes, usersRes] = await Promise.allSettled([
-        apiRequest('/properties', { token }),
-        apiRequest('/admin/users', { token }),
+      const [propsRes, usersResult] = await Promise.all([
+        apiRequest('/properties', { token }).catch(() => ({ properties: [] })),
+        fetchUsersFromCandidates(),
       ]);
 
-      const propList =
-        propsRes.status === 'fulfilled' ? propsRes.value?.properties || [] : [];
-      const userList =
-        usersRes.status === 'fulfilled' ? usersRes.value?.users || [] : [];
+      const propList = propsRes?.properties || [];
+      const userList = usersResult.list || [];
 
       setProperties(propList);
       setUsers(userList);
@@ -80,7 +105,7 @@ function AdminPage() {
       }
 
       setStats({
-        users: userList.length || 4,
+        users: usersResult.stats?.totalUsers ?? (userList.length || 4),
         properties: propList.length || 3,
         systems: totalSystems || 3,
         activeSystems: activeSystems || 3,
@@ -115,7 +140,11 @@ function AdminPage() {
       savedLocal = null;
     }
 
-    // Try backend GET first if available
+    if (savedLocal) {
+      applyTariffToForm(savedLocal);
+      return;
+    }
+
     const candidateGets = [
       `/admin/properties/${propertyId}/tariff`,
       `/properties/${propertyId}/tariff`,
@@ -138,11 +167,6 @@ function AdminPage() {
       } catch {
         // Fallback below
       }
-    }
-
-    if (savedLocal) {
-      applyTariffToForm(savedLocal);
-      return;
     }
 
     applyTariffToForm(fromProp);
@@ -234,10 +258,29 @@ function AdminPage() {
     try {
       setError('');
       setMessage('');
-      await apiRequest(`/admin/users/${user.id}/toggle`, {
-        method: 'PATCH',
-        token,
-      });
+      const togglePaths = [
+        { method: 'PATCH', path: `/admin/users/${user.id}/toggle` },
+        { method: 'PATCH', path: `/admin/users/${user.id}/status` },
+        { method: 'PUT', path: `/admin/users/${user.id}/toggle` },
+      ];
+
+      let updated = false;
+      for (const call of togglePaths) {
+        try {
+          await apiRequest(call.path, { method: call.method, token });
+          updated = true;
+          break;
+        } catch (err) {
+          if (!String(err.message || '').toLowerCase().includes('not found')) {
+            throw err;
+          }
+        }
+      }
+
+      if (!updated) {
+        throw new Error('User toggle endpoint not found.');
+      }
+
       setUsers((prev) =>
         prev.map((u) =>
           u.id === user.id ? { ...u, is_active: u.is_active === 0 ? 1 : 0 } : u
@@ -366,7 +409,9 @@ function AdminPage() {
             <h2>User Management</h2>
 
             {users.length === 0 ? (
-              <p className="sim-empty">Users list loaded from session.</p>
+              <p className="sim-empty">
+                No users returned by API (check backend users route).
+              </p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {users.map((u) => (

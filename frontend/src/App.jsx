@@ -1,6 +1,5 @@
 // ============================================================================
 // SOLARIS AI - Root Application Router
-// Protects all workspace and admin routes behind ProtectedRoute.
 // ============================================================================
 
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
@@ -16,20 +15,18 @@ import AppliancesPage from './pages/AppliancesPage';
 import SimulatorPage from './pages/SimulatorPage';
 import AdvisorPage from './pages/AdvisorPage';
 import AdminPage from './pages/AdminPage';
+import TechnicianPage from './pages/TechnicianPage';
 
 function App() {
-  // --- Routes ---
   return (
     <BrowserRouter>
       <Routes>
-        {/* Public Pages */}
         <Route path="/" element={<LandingPage />} />
         <Route path="/features" element={<FeaturesPage />} />
         <Route path="/faq" element={<FaqPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
 
-        {/* Authenticated User Workspace */}
         <Route
           path="/dashboard"
           element={
@@ -63,6 +60,14 @@ function App() {
           }
         />
         <Route
+          path="/technician"
+          element={
+            <ProtectedRoute allowedRoles={['technician', 'admin']}>
+              <TechnicianPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/advisor"
           element={
             <ProtectedRoute>
@@ -70,8 +75,6 @@ function App() {
             </ProtectedRoute>
           }
         />
-
-        {/* Admin Only */}
         <Route
           path="/admin"
           element={

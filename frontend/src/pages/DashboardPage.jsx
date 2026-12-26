@@ -1,7 +1,7 @@
 // ============================================================================
 // SOLARIS AI - Overview Dashboard Page
-// Displays live KPIs, battery cutoff time, safe hourly load, overload alerts,
-// and the interactive "Can I Run This Appliance Now?" checker.
+// Keeps simulation, KPIs, cutoff time, safe load, overload alerts, Can-I-Run,
+// and adds: Manual Real Reading, CSV Import, and Smart Appliance Schedule.
 // ============================================================================
 
 import { useEffect, useState } from 'react';
@@ -9,10 +9,12 @@ import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   BatteryCharging,
+  CalendarClock,
   CheckCircle2,
   Clock,
   Play,
   Sun,
+  Upload,
   XCircle,
   Zap,
 } from 'lucide-react';
@@ -35,13 +37,15 @@ import './DashboardPage.css';
 function DashboardPage() {
   const token = localStorage.getItem('solaris_token');
 
-  // --- State ---
+  // --- Core State ---
   const [systems, setSystems] = useState([]);
   const [selectedSystemId, setSelectedSystemId] = useState('');
   const [dashboard, setDashboard] = useState(null);
+  const [schedules, setSchedules] = useState([]);
   const [loading, setLoading] = useState(true);
   const [simulating, setSimulating] = useState(false);
   const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
 
   // --- "Can I Run This?" Checker State ---
   const [checker, setChecker] = useState({
@@ -51,6 +55,21 @@ function DashboardPage() {
   });
   const [checkResult, setCheckResult] = useState(null);
   const [checking, setChecking] = useState(false);
+
+  // --- Manual Real Reading State ---
+  const [manual, setManual] = useState({
+    solarKw: '3.2',
+    loadKw: '1.8',
+    batterySocPct: '78',
+    gridImportKw: '0',
+  });
+  const [savingManual, setSavingManual] = useState(false);
+
+  // --- CSV Import State ---
+  const [csvText, setCsvText] = useState(
+    'recorded_at,solar_kw,load_kw,battery_soc_pct,grid_import_kw\n2026-12-26T10:00:00,2.8,1.2,72,0\n2026-12-26T11:00:00,3.6,1.5,84,0'
+  );
+  const [importingCsv, setImportingCsv] = useState(false);
 
   // --- Load Available Systems ---
   const loadSystems = async () => {
@@ -75,14 +94,18 @@ function DashboardPage() {
     }
   };
 
-  // --- Load Telemetry Dashboard ---
+  // --- Load Telemetry + Smart Schedule ---
   const loadDashboard = async (sysId) => {
     if (!sysId) return;
     try {
       setLoading(true);
       setError('');
-      const data = await apiRequest(`/telemetry/${sysId}/dashboard`, { token });
-      setDashboard(data);
+      const [dashData, insightData] = await Promise.all([
+        apiRequest(`/telemetry/${sysId}/dashboard`, { token }),
+        apiRequest(`/intelligence/${sysId}/insights`, { token }).catch(() => ({ schedules: [] })),
+      ]);
+      setDashboard(dashData);
+      setSchedules(insightData.schedules || []);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -103,6 +126,7 @@ function DashboardPage() {
     if (selectedSystemId) {
       loadDashboard(selectedSystemId);
       setCheckResult(null);
+      setMessage('');
     }
   }, [selectedSystemId]);
 
@@ -112,15 +136,66 @@ function DashboardPage() {
     try {
       setSimulating(true);
       setError('');
+      setMessage('');
       await apiRequest(`/telemetry/${selectedSystemId}/simulate`, {
         method: 'POST',
         token,
       });
+      setMessage('24-hour simulation generated.');
       await loadDashboard(selectedSystemId);
     } catch (err) {
       setError(err.message);
     } finally {
       setSimulating(false);
+    }
+  };
+
+  // --- Save Manual Real Reading ---
+  const handleSaveManual = async (event) => {
+    event.preventDefault();
+    if (!selectedSystemId) return;
+    try {
+      setSavingManual(true);
+      setError('');
+      setMessage('');
+      await apiRequest(`/telemetry/${selectedSystemId}/manual`, {
+        method: 'POST',
+        token,
+        body: {
+          solarKw: Number(manual.solarKw),
+          loadKw: Number(manual.loadKw),
+          batterySocPct: Number(manual.batterySocPct),
+          gridImportKw: Number(manual.gridImportKw),
+        },
+      });
+      setMessage('Manual reading saved successfully.');
+      await loadDashboard(selectedSystemId);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSavingManual(false);
+    }
+  };
+
+  // --- Import CSV Readings ---
+  const handleImportCsv = async (event) => {
+    event.preventDefault();
+    if (!selectedSystemId) return;
+    try {
+      setImportingCsv(true);
+      setError('');
+      setMessage('');
+      const res = await apiRequest(`/telemetry/${selectedSystemId}/import-csv`, {
+        method: 'POST',
+        token,
+        body: { csvText },
+      });
+      setMessage(res.message);
+      await loadDashboard(selectedSystemId);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setImportingCsv(false);
     }
   };
 
@@ -177,7 +252,7 @@ function DashboardPage() {
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
               {summary?.latestTimestamp
                 ? `Last reading: ${new Date(summary.latestTimestamp).toLocaleString()}`
-                : 'Select a system or run a 24-hour simulation to view telemetry.'}
+                : 'Enter a real reading, import CSV, or run a 24h simulation.'}
             </p>
           </div>
 
@@ -231,6 +306,7 @@ function DashboardPage() {
         )}
 
         {error && <div className="auth-error" style={{ marginBottom: 18 }}>{error}</div>}
+        {message && <div className="auth-info" style={{ marginBottom: 18 }}>{message}</div>}
 
         {!loading && systems.length === 0 && (
           <div className="chart-card">
@@ -374,6 +450,131 @@ function DashboardPage() {
               )}
             </section>
 
+            {/* Real Data Input: Manual Entry + CSV Import */}
+            <section className="summary-row" style={{ gridTemplateColumns: '1fr 1fr', marginBottom: 24 }}>
+              <article className="chart-card" style={{ marginBottom: 0 }}>
+                <div className="chart-header">
+                  <h2>Enter Real Reading (Manual)</h2>
+                </div>
+                <form
+                  onSubmit={handleSaveManual}
+                  style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}
+                >
+                  <div className="form-group">
+                    <label htmlFor="man-solar">Solar (kW)</label>
+                    <input
+                      id="man-solar"
+                      type="number"
+                      step="0.1"
+                      className="form-input"
+                      value={manual.solarKw}
+                      onChange={(e) => setManual((p) => ({ ...p, solarKw: e.target.value }))}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="man-load">Load (kW)</label>
+                    <input
+                      id="man-load"
+                      type="number"
+                      step="0.1"
+                      className="form-input"
+                      value={manual.loadKw}
+                      onChange={(e) => setManual((p) => ({ ...p, loadKw: e.target.value }))}
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="man-soc">Battery SOC (%)</label>
+                    <input
+                      id="man-soc"
+                      type="number"
+                      min="0"
+                      max="100"
+                      className="form-input"
+                      value={manual.batterySocPct}
+                      onChange={(e) =>
+                        setManual((p) => ({ ...p, batterySocPct: e.target.value }))
+                      }
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="man-grid">Grid Import (kW)</label>
+                    <input
+                      id="man-grid"
+                      type="number"
+                      step="0.1"
+                      className="form-input"
+                      value={manual.gridImportKw}
+                      onChange={(e) =>
+                        setManual((p) => ({ ...p, gridImportKw: e.target.value }))
+                      }
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="btn-primary"
+                    style={{ gridColumn: '1 / -1' }}
+                    disabled={savingManual}
+                  >
+                    {savingManual ? 'Saving...' : 'Save Real Reading'}
+                  </button>
+                </form>
+              </article>
+
+              <article className="chart-card" style={{ marginBottom: 0 }}>
+                <div className="chart-header">
+                  <h2>
+                    <Upload size={18} style={{ verticalAlign: 'middle', marginRight: 6 }} />
+                    Import Real CSV Data
+                  </h2>
+                </div>
+                <form onSubmit={handleImportCsv} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <textarea
+                    className="form-input"
+                    rows={5}
+                    value={csvText}
+                    onChange={(e) => setCsvText(e.target.value)}
+                    style={{ fontFamily: 'monospace', fontSize: '0.82rem' }}
+                  />
+                  <button type="submit" className="btn-secondary" disabled={importingCsv}>
+                    {importingCsv ? 'Importing...' : 'Import CSV Readings'}
+                  </button>
+                </form>
+              </article>
+            </section>
+
+            {/* Smart Schedule: Best Hours to Run Appliances */}
+            <section className="chart-card">
+              <div className="chart-header">
+                <h2>
+                  <CalendarClock size={18} style={{ verticalAlign: 'middle', marginRight: 6 }} />
+                  Best Hours to Run Your Appliances
+                </h2>
+                <Link to="/appliances" className="btn-secondary" style={{ padding: '7px 14px', fontSize: '0.85rem' }}>
+                  Manage Appliances
+                </Link>
+              </div>
+              {schedules.length === 0 ? (
+                <p style={{ color: 'var(--text-muted)' }}>
+                  Add flexible appliances in the Appliances page to see recommended operating windows.
+                </p>
+              ) : (
+                <div className="systems-grid">
+                  {schedules.map((s) => (
+                    <div key={s.appliance_id} className="system-tile">
+                      <h4>{s.appliance_name}</h4>
+                      <p style={{ color: 'var(--accent-green)', fontWeight: 600 }}>
+                        Best Window: {s.recommended_window}
+                      </p>
+                      <p>{s.explanation}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
             {/* Solar Production vs Load Chart */}
             <section className="chart-card">
               <div className="chart-header">
@@ -389,7 +590,7 @@ function DashboardPage() {
 
               {chartData.length === 0 ? (
                 <p style={{ color: 'var(--text-muted)', padding: '32px 0' }}>
-                  No telemetry logs yet. Click &ldquo;Run 24h Simulation&rdquo; to populate the database.
+                  No telemetry logs yet. Enter a real reading, import CSV, or click &ldquo;Run 24h Simulation&rdquo;.
                 </p>
               ) : (
                 <div className="chart-wrapper">

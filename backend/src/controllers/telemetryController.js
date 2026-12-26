@@ -1,5 +1,6 @@
 // ============================================================================
-// SOLARIS AI - Telemetry, Safe Load, Depletion Time & Can-I-Run Controller
+// SOLARIS AI - Telemetry, Safe Load, Manual/CSV Import & Can-I-Run Controller
+// Preserves simulation engine while adding real manual & CSV ingestion.
 // ============================================================================
 
 const { pool } = require('../config/db');
@@ -101,6 +102,169 @@ async function runSimulation(req, res, next) {
       status: 'ok',
       message: '24-hour realistic simulation generated and stored.',
       pointsInserted: logs.length,
+    });
+  } catch (err) {
+    await connection.rollback();
+    return next(err);
+  } finally {
+    connection.release();
+  }
+}
+
+// --- POST /api/telemetry/:systemId/manual ---
+async function addManualReading(req, res, next) {
+  try {
+    const systemId = Number(req.params.systemId);
+    const { system, error, status } = await getAuthorizedSystem(systemId, req.user);
+    if (error) return res.status(status).json({ status: 'error', message: error });
+
+    const solarKw = Number(req.body?.solarKw ?? 0);
+    const loadKw = Number(req.body?.loadKw ?? 0);
+    const batterySocPct = Number(req.body?.batterySocPct ?? system.battery_soc_pct ?? 50);
+    const gridImportKw = Number(req.body?.gridImportKw ?? 0);
+    const generatorKw = Number(req.body?.generatorKw ?? 0);
+    const recordedAt = req.body?.recordedAt ? new Date(req.body.recordedAt) : new Date();
+
+    if (
+      Number.isNaN(solarKw) ||
+      Number.isNaN(loadKw) ||
+      Number.isNaN(batterySocPct) ||
+      batterySocPct < 0 ||
+      batterySocPct > 100
+    ) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Invalid reading values. Battery SOC must be between 0 and 100.',
+      });
+    }
+
+    const netKw = solarKw - loadKw;
+    const batteryChargeKw = netKw > 0 ? Number(netKw.toFixed(4)) : 0;
+    const batteryDischargeKw = netKw < 0 ? Number(Math.abs(netKw).toFixed(4)) : 0;
+
+    await pool.query(
+      `INSERT INTO energy_logs (
+        system_id, recorded_at, data_source, data_quality,
+        solar_kw, load_kw, battery_charge_kw, battery_discharge_kw,
+        battery_soc_pct, grid_import_kw, generator_kw, inverter_status
+      ) VALUES (?, ?, 'manual', 'valid', ?, ?, ?, ?, ?, ?, ?, 'online')`,
+      [
+        systemId,
+        recordedAt,
+        solarKw,
+        loadKw,
+        batteryChargeKw,
+        batteryDischargeKw,
+        batterySocPct,
+        gridImportKw,
+        generatorKw,
+      ]
+    );
+
+    await pool.query(
+      'UPDATE batteries SET current_soc_pct = ? WHERE system_id = ?',
+      [batterySocPct, systemId]
+    );
+
+    return res.status(201).json({
+      status: 'ok',
+      message: 'Real manual reading saved to database.',
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+// --- POST /api/telemetry/:systemId/import-csv ---
+async function importCsvReadings(req, res, next) {
+  const connection = await pool.getConnection();
+  try {
+    const systemId = Number(req.params.systemId);
+    const { error, status } = await getAuthorizedSystem(systemId, req.user);
+    if (error) return res.status(status).json({ status: 'error', message: error });
+
+    const csvText = String(req.body?.csvText || '').trim();
+    if (!csvText) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'CSV content is empty.',
+      });
+    }
+
+    const lines = csvText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    if (lines.length < 2) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'CSV must include a header row and at least one data row.',
+      });
+    }
+
+    // Expected header: recorded_at,solar_kw,load_kw,battery_soc_pct,grid_import_kw
+    const dataRows = lines.slice(1);
+    const values = [];
+
+    for (const line of dataRows) {
+      const cols = line.split(',').map((c) => c.trim());
+      if (cols.length < 4) continue;
+
+      const recordedAt = new Date(cols[0]);
+      if (Number.isNaN(recordedAt.getTime())) continue;
+
+      const solarKw = Number(cols[1]) || 0;
+      const loadKw = Number(cols[2]) || 0;
+      const batterySocPct = Math.min(100, Math.max(0, Number(cols[3]) || 0));
+      const gridImportKw = Number(cols[4] || 0) || 0;
+      const netKw = solarKw - loadKw;
+
+      values.push([
+        systemId,
+        recordedAt,
+        'csv',
+        'valid',
+        solarKw,
+        loadKw,
+        netKw > 0 ? Number(netKw.toFixed(4)) : 0,
+        netKw < 0 ? Number(Math.abs(netKw).toFixed(4)) : 0,
+        batterySocPct,
+        gridImportKw,
+        0,
+        'online',
+      ]);
+    }
+
+    if (values.length === 0) {
+      return res.status(400).json({
+        status: 'error',
+        message:
+          'No valid rows found. Format: recorded_at,solar_kw,load_kw,battery_soc_pct,grid_import_kw',
+      });
+    }
+
+    await connection.beginTransaction();
+    await connection.query(
+      `INSERT INTO energy_logs (
+        system_id, recorded_at, data_source, data_quality,
+        solar_kw, load_kw, battery_charge_kw, battery_discharge_kw,
+        battery_soc_pct, grid_import_kw, generator_kw, inverter_status
+      ) VALUES ?`,
+      [values]
+    );
+
+    const lastSoc = values[values.length - 1][8];
+    await connection.query(
+      'UPDATE batteries SET current_soc_pct = ? WHERE system_id = ?',
+      [lastSoc, systemId]
+    );
+    await connection.commit();
+
+    return res.status(201).json({
+      status: 'ok',
+      message: `Imported ${values.length} real readings from CSV.`,
+      rowsImported: values.length,
     });
   } catch (err) {
     await connection.rollback();
@@ -292,6 +456,8 @@ async function checkCanRunAppliance(req, res, next) {
 
 module.exports = {
   runSimulation,
+  addManualReading,
+  importCsvReadings,
   getDashboardData,
   checkCanRunAppliance,
 };

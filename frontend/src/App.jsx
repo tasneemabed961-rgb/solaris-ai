@@ -1,8 +1,10 @@
 // ============================================================================
 // SOLARIS AI - Root Application Router
+// Protects all workspace and admin routes behind ProtectedRoute.
 // ============================================================================
 
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import ProtectedRoute from './components/ProtectedRoute';
 import LandingPage from './pages/LandingPage';
 import FeaturesPage from './pages/FeaturesPage';
 import FaqPage from './pages/FaqPage';
@@ -20,17 +22,64 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Public Pages */}
         <Route path="/" element={<LandingPage />} />
         <Route path="/features" element={<FeaturesPage />} />
         <Route path="/faq" element={<FaqPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
-        <Route path="/properties" element={<PropertiesPage />} />
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/appliances" element={<AppliancesPage />} />
-        <Route path="/simulator" element={<SimulatorPage />} />
-        <Route path="/advisor" element={<AdvisorPage />} />
-        <Route path="/admin" element={<AdminPage />} />
+
+        {/* Authenticated User Workspace */}
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <DashboardPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/properties"
+          element={
+            <ProtectedRoute allowedRoles={['user', 'admin']}>
+              <PropertiesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/appliances"
+          element={
+            <ProtectedRoute allowedRoles={['user', 'admin']}>
+              <AppliancesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/simulator"
+          element={
+            <ProtectedRoute allowedRoles={['user', 'admin']}>
+              <SimulatorPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/advisor"
+          element={
+            <ProtectedRoute>
+              <AdvisorPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Admin Only */}
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <AdminPage />
+            </ProtectedRoute>
+          }
+        />
       </Routes>
     </BrowserRouter>
   );

@@ -1,7 +1,10 @@
 // ============================================================================
 // SOLARIS AI - Top Navigation Bar Component
-// Public view: Home, Features, FAQ, Dashboard, and single Login button.
-// Authenticated view: Full workspace links across all pages + Logout button.
+// Role-aware navigation:
+//   - Public: Home, Features, FAQ, Dashboard, single Login button
+//   - Admin: Admin Panel ONLY + Logout
+//   - Technician: Maintenance + FAQ + Logout
+//   - User: Full homeowner workspace + Logout
 // ============================================================================
 
 import { Link, NavLink, useNavigate } from 'react-router-dom';
@@ -15,7 +18,7 @@ function Navbar() {
   const token = localStorage.getItem('solaris_token');
   const user = JSON.parse(localStorage.getItem('solaris_user') || 'null');
   const isAuthenticated = Boolean(token);
-  const isAdmin = user?.role === 'admin';
+  const role = user?.role || 'user';
 
   // --- Logout Handler ---
   const handleLogout = () => {
@@ -29,7 +32,7 @@ function Navbar() {
     <header className="navbar">
       <div className="container navbar-inner">
         {/* Brand Logo */}
-        <Link to="/" className="navbar-brand">
+        <Link to={role === 'admin' && isAuthenticated ? '/admin' : '/'} className="navbar-brand">
           <span className="navbar-logo-icon" aria-hidden="true">
             <Sun size={20} />
           </span>
@@ -55,6 +58,22 @@ function Navbar() {
                 Dashboard
               </NavLink>
             </>
+          ) : role === 'admin' ? (
+            <NavLink to="/admin" className={({ isActive }) => (isActive ? 'navbar-link active' : 'navbar-link')}>
+              Admin Panel
+            </NavLink>
+          ) : role === 'technician' ? (
+            <>
+              <NavLink to="/dashboard" className={({ isActive }) => (isActive ? 'navbar-link active' : 'navbar-link')}>
+                Systems Health
+              </NavLink>
+              <NavLink to="/advisor" className={({ isActive }) => (isActive ? 'navbar-link active' : 'navbar-link')}>
+                Alerts &amp; Advisor
+              </NavLink>
+              <NavLink to="/faq" className={({ isActive }) => (isActive ? 'navbar-link active' : 'navbar-link')}>
+                FAQ
+              </NavLink>
+            </>
           ) : (
             <>
               <NavLink to="/dashboard" className={({ isActive }) => (isActive ? 'navbar-link active' : 'navbar-link')}>
@@ -75,11 +94,6 @@ function Navbar() {
               <NavLink to="/faq" className={({ isActive }) => (isActive ? 'navbar-link active' : 'navbar-link')}>
                 FAQ
               </NavLink>
-              {isAdmin && (
-                <NavLink to="/admin" className={({ isActive }) => (isActive ? 'navbar-link active' : 'navbar-link')}>
-                  Admin
-                </NavLink>
-              )}
             </>
           )}
         </nav>

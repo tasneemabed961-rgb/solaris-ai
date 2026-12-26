@@ -1,15 +1,19 @@
 // ============================================================================
 // SOLARIS AI - Overview Dashboard Page
-// Displays database-backed solar telemetry, battery backup estimate, and charts.
+// Displays live KPIs, battery cutoff time, safe hourly load, overload alerts,
+// and the interactive "Can I Run This Appliance Now?" checker.
 // ============================================================================
 
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  AlertTriangle,
   BatteryCharging,
+  CheckCircle2,
   Clock,
   Play,
   Sun,
+  XCircle,
   Zap,
 } from 'lucide-react';
 import {
@@ -39,6 +43,15 @@ function DashboardPage() {
   const [simulating, setSimulating] = useState(false);
   const [error, setError] = useState('');
 
+  // --- "Can I Run This?" Checker State ---
+  const [checker, setChecker] = useState({
+    applianceName: 'Washing Machine',
+    watts: '1500',
+    durationHours: '1.5',
+  });
+  const [checkResult, setCheckResult] = useState(null);
+  const [checking, setChecking] = useState(false);
+
   // --- Load Available Systems ---
   const loadSystems = async () => {
     try {
@@ -62,7 +75,7 @@ function DashboardPage() {
     }
   };
 
-  // --- Load Telemetry Dashboard for Selected System ---
+  // --- Load Telemetry Dashboard ---
   const loadDashboard = async (sysId) => {
     if (!sysId) return;
     try {
@@ -89,10 +102,11 @@ function DashboardPage() {
   useEffect(() => {
     if (selectedSystemId) {
       loadDashboard(selectedSystemId);
+      setCheckResult(null);
     }
   }, [selectedSystemId]);
 
-  // --- Run 24-Hour Realistic Simulation ---
+  // --- Run 24-Hour Simulation ---
   const handleRunSimulation = async () => {
     if (!selectedSystemId) return;
     try {
@@ -110,6 +124,29 @@ function DashboardPage() {
     }
   };
 
+  // --- Check If Appliance Can Run Now ---
+  const handleCanRunCheck = async (event) => {
+    event.preventDefault();
+    if (!selectedSystemId) return;
+    try {
+      setChecking(true);
+      const data = await apiRequest(`/telemetry/${selectedSystemId}/can-run`, {
+        method: 'POST',
+        token,
+        body: {
+          applianceName: checker.applianceName,
+          watts: Number(checker.watts),
+          durationHours: Number(checker.durationHours),
+        },
+      });
+      setCheckResult(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setChecking(false);
+    }
+  };
+
   // --- Format Chart Series ---
   const chartData = (dashboard?.logs || []).map((row) => ({
     time: new Date(row.recorded_at).toLocaleTimeString([], {
@@ -118,7 +155,6 @@ function DashboardPage() {
     }),
     solarKw: Number(row.solar_kw),
     loadKw: Number(row.load_kw),
-    soc: Number(row.battery_soc_pct ?? 0),
   }));
 
   const summary = dashboard?.summary;
@@ -177,6 +213,23 @@ function DashboardPage() {
           </div>
         </header>
 
+        {/* Overload Alert Banner */}
+        {summary?.overloadAlert && (
+          <div
+            className="auth-error"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              marginBottom: 18,
+              fontWeight: 600,
+            }}
+          >
+            <AlertTriangle size={20} />
+            <span>{summary.overloadAlert.message}</span>
+          </div>
+        )}
+
         {error && <div className="auth-error" style={{ marginBottom: 18 }}>{error}</div>}
 
         {!loading && systems.length === 0 && (
@@ -205,11 +258,11 @@ function DashboardPage() {
 
               <article className="kpi-card">
                 <div className="kpi-label">
-                  <span>Household Load</span>
+                  <span>Load / Safe Limit</span>
                   <Zap size={18} color="var(--accent-green)" />
                 </div>
                 <div className="kpi-value">{summary.currentLoadKw} kW</div>
-                <div className="kpi-sub">Current consumption</div>
+                <div className="kpi-sub">Safe hourly limit: {summary.safeLoadKw} kW</div>
               </article>
 
               <article className="kpi-card">
@@ -227,7 +280,7 @@ function DashboardPage() {
 
               <article className="kpi-card">
                 <div className="kpi-label">
-                  <span>Backup Duration</span>
+                  <span>Est. Power Cutoff</span>
                   <Clock size={18} color="var(--text-secondary)" />
                 </div>
                 <div className="kpi-value">
@@ -235,15 +288,101 @@ function DashboardPage() {
                     ? `${summary.estimatedBackupHours} h`
                     : '—'}
                 </div>
-                <div className="kpi-sub">At current load</div>
+                <div className="kpi-sub">
+                  {summary.estimatedDepletionTime
+                    ? `Approx. ${new Date(summary.estimatedDepletionTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                    : 'Battery stable'}
+                </div>
               </article>
             </section>
 
-            {/* Power Consumption vs Solar Production Chart */}
+            {/* "Can I Run This Appliance Now?" Interactive Checker */}
+            <section className="chart-card">
+              <div className="chart-header">
+                <h2>Can I Run This Appliance Now?</h2>
+              </div>
+              <form
+                onSubmit={handleCanRunCheck}
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1.4fr 1fr 1fr auto',
+                  gap: 12,
+                  alignItems: 'end',
+                }}
+              >
+                <div className="form-group">
+                  <label htmlFor="chk-name">Appliance Name</label>
+                  <input
+                    id="chk-name"
+                    className="form-input"
+                    value={checker.applianceName}
+                    onChange={(e) =>
+                      setChecker((p) => ({ ...p, applianceName: e.target.value }))
+                    }
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="chk-watts">Power (Watts)</label>
+                  <input
+                    id="chk-watts"
+                    type="number"
+                    className="form-input"
+                    value={checker.watts}
+                    onChange={(e) =>
+                      setChecker((p) => ({ ...p, watts: e.target.value }))
+                    }
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="chk-hours">Duration (Hours)</label>
+                  <input
+                    id="chk-hours"
+                    type="number"
+                    step="0.5"
+                    className="form-input"
+                    value={checker.durationHours}
+                    onChange={(e) =>
+                      setChecker((p) => ({ ...p, durationHours: e.target.value }))
+                    }
+                    required
+                  />
+                </div>
+                <button type="submit" className="btn-primary" disabled={checking}>
+                  {checking ? 'Checking...' : 'Check Now'}
+                </button>
+              </form>
+
+              {checkResult && (
+                <div
+                  className={checkResult.canRun ? 'auth-info' : 'auth-error'}
+                  style={{
+                    marginTop: 16,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 10,
+                  }}
+                >
+                  {checkResult.canRun ? (
+                    <CheckCircle2 size={20} />
+                  ) : (
+                    <XCircle size={20} />
+                  )}
+                  <span>{checkResult.reason}</span>
+                </div>
+              )}
+            </section>
+
+            {/* Solar Production vs Load Chart */}
             <section className="chart-card">
               <div className="chart-header">
                 <h2>Solar Production vs Household Load (kW)</h2>
-                <Link to="/properties" className="btn-secondary" style={{ padding: '7px 14px', fontSize: '0.85rem' }}>
+                <Link
+                  to="/properties"
+                  className="btn-secondary"
+                  style={{ padding: '7px 14px', fontSize: '0.85rem' }}
+                >
                   Manage Systems
                 </Link>
               </div>

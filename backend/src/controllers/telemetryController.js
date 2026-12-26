@@ -1,6 +1,7 @@
 // ============================================================================
 // SOLARIS AI - Telemetry, Safe Load, Manual/CSV Import & Can-I-Run Controller
-// Preserves simulation engine while adding real manual & CSV ingestion.
+// Preserves simulation engine, adds real manual & CSV ingestion, and normalizes
+// the dashboard chart to a clean 24-hour chronological window.
 // ============================================================================
 
 const { pool } = require('../config/db');
@@ -203,7 +204,6 @@ async function importCsvReadings(req, res, next) {
       });
     }
 
-    // Expected header: recorded_at,solar_kw,load_kw,battery_soc_pct,grid_import_kw
     const dataRows = lines.slice(1);
     const values = [];
 
@@ -281,16 +281,39 @@ async function getDashboardData(req, res, next) {
     const { system, error, status } = await getAuthorizedSystem(systemId, req.user);
     if (error) return res.status(status).json({ status: 'error', message: error });
 
-    const [logs] = await pool.query(
+    let [logs] = await pool.query(
       `SELECT id, recorded_at, data_source, data_quality,
               solar_kw, load_kw, battery_charge_kw, battery_discharge_kw,
               battery_soc_pct, grid_import_kw, generator_kw, inverter_status
-       FROM energy_logs
-       WHERE system_id = ?
-       ORDER BY recorded_at ASC
-       LIMIT 48`,
+       FROM (
+         SELECT *
+         FROM energy_logs
+         WHERE system_id = ?
+           AND recorded_at >= NOW() - INTERVAL 24 HOUR
+         ORDER BY recorded_at DESC
+         LIMIT 24
+       ) recent_24h
+       ORDER BY recorded_at ASC`,
       [systemId]
     );
+
+    if (logs.length === 0) {
+      const [fallbackLogs] = await pool.query(
+        `SELECT id, recorded_at, data_source, data_quality,
+                solar_kw, load_kw, battery_charge_kw, battery_discharge_kw,
+                battery_soc_pct, grid_import_kw, generator_kw, inverter_status
+         FROM (
+           SELECT *
+           FROM energy_logs
+           WHERE system_id = ?
+           ORDER BY recorded_at DESC
+           LIMIT 24
+         ) latest_24
+         ORDER BY recorded_at ASC`,
+        [systemId]
+      );
+      logs = fallbackLogs;
+    }
 
     const latest = logs.length > 0 ? logs[logs.length - 1] : null;
     const totalSolarKwh = logs.reduce((sum, r) => sum + Number(r.solar_kw || 0), 0);

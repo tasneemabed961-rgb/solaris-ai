@@ -1,7 +1,8 @@
 // ============================================================================
 // SOLARIS AI - Overview Dashboard Page
 // Keeps simulation, KPIs, cutoff time, safe load, overload alerts, Can-I-Run,
-// and adds: Manual Real Reading, CSV Import, and Smart Appliance Schedule.
+// Manual Real Reading, CSV Import, Smart Appliance Schedule, and normalizes
+// the chart axis into a 24-hour chronological view.
 // ============================================================================
 
 import { useEffect, useState } from 'react';
@@ -222,15 +223,34 @@ function DashboardPage() {
     }
   };
 
-  // --- Format Chart Series ---
-  const chartData = (dashboard?.logs || []).map((row) => ({
-    time: new Date(row.recorded_at).toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
-    }),
-    solarKw: Number(row.solar_kw),
-    loadKw: Number(row.load_kw),
-  }));
+  // --- Format Chart Series into a 24-Hour Chronological View ---
+  const rawLogs = dashboard?.logs || [];
+  const hasExplicit24hWindow =
+    rawLogs.length >= 12 &&
+    rawLogs.every((r) => new Date(r.recorded_at).getMinutes() === 0);
+
+  const chartData = hasExplicit24hWindow
+    ? Array.from({ length: 24 }, (_, hour) => {
+        const label = `${String(hour).padStart(2, '0')}:00`;
+        const matching = rawLogs.filter(
+          (row) => new Date(row.recorded_at).getHours() === hour
+        );
+        const latestForHour = matching[matching.length - 1];
+        return {
+          time: label,
+          solarKw: latestForHour ? Number(latestForHour.solar_kw) : 0,
+          loadKw: latestForHour ? Number(latestForHour.load_kw) : 0,
+        };
+      })
+    : rawLogs.map((row) => ({
+        time: new Date(row.recorded_at).toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        }),
+        solarKw: Number(row.solar_kw),
+        loadKw: Number(row.load_kw),
+      }));
 
   const summary = dashboard?.summary;
   const socClass =
@@ -366,7 +386,7 @@ function DashboardPage() {
                 </div>
                 <div className="kpi-sub">
                   {summary.estimatedDepletionTime
-                    ? `Approx. ${new Date(summary.estimatedDepletionTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                    ? `Approx. ${new Date(summary.estimatedDepletionTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}`
                     : 'Battery stable'}
                 </div>
               </article>

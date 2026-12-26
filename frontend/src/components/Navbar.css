@@ -1,12 +1,13 @@
 /* ==========================================================================
    SOLARIS AI - Navbar Styles
+   Supports public navigation (single Login button) and authenticated workspace links + Logout.
    ========================================================================== */
 
 .navbar {
   position: sticky;
   top: 0;
   z-index: 100;
-  background-color: rgba(6, 11, 9, 0.88);
+  background-color: rgba(6, 11, 9, 0.9);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -16,7 +17,7 @@
   align-items: center;
   justify-content: space-between;
   height: 72px;
-  gap: 20px;
+  gap: 16px;
 }
 
 /* --- Brand Logo --- */
@@ -27,6 +28,7 @@
   font-weight: 700;
   font-size: 1.15rem;
   letter-spacing: 0.4px;
+  flex-shrink: 0;
 }
 
 .navbar-logo-icon {
@@ -50,40 +52,56 @@
 .navbar-links {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 18px;
+  flex-wrap: wrap;
 }
 
 .navbar-link {
   color: var(--text-secondary);
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 500;
   transition: color var(--transition-fast);
+  white-space: nowrap;
 }
 
 .navbar-link:hover,
 .navbar-link.active {
-  color: var(--text-primary);
+  color: var(--accent-green);
 }
 
 /* --- Actions --- */
 .navbar-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
-.navbar-btn-login {
-  padding: 9px 16px;
-  font-size: 0.9rem;
+.navbar-btn {
+  padding: 8px 16px;
+  font-size: 0.88rem;
 }
 
-.navbar-btn-cta {
-  padding: 9px 18px;
-  font-size: 0.9rem;
+.navbar-btn-logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  color: var(--status-critical);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  background-color: rgba(248, 113, 113, 0.08);
+  transition: background-color var(--transition-fast);
+}
+
+.navbar-btn-logout:hover {
+  background-color: rgba(248, 113, 113, 0.16);
 }
 
 /* --- Responsive Navigation --- */
-@media (max-width: 768px) {
+@media (max-width: 960px) {
   .navbar-links {
     display: none;
   }

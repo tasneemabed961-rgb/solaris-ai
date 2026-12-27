@@ -19,6 +19,8 @@ function AdvisorPage() {
   const [systems, setSystems] = useState([]);
   const [selectedSystemId, setSelectedSystemId] = useState('');
   const [insights, setInsights] = useState({ anomalies: [], schedules: [] });
+  const [loadingSystems, setLoadingSystems] = useState(true);
+  const [loadingInsights, setLoadingInsights] = useState(false);
   const [question, setQuestion] = useState('When is the best time to run my flexible appliances?');
   const [messages, setMessages] = useState([]);
   const [error, setError] = useState('');
@@ -27,33 +29,88 @@ function AdvisorPage() {
   useEffect(() => {
     if (!token) {
       setError('Please sign in to access AI Energy Advisor.');
+      setLoadingSystems(false);
       return;
     }
-    apiRequest('/properties', { token })
-      .then((data) => {
-        const flat = [];
+
+    let cancelled = false;
+
+    const loadSystems = async () => {
+      setLoadingSystems(true);
+      setError('');
+      let flat = [];
+
+      try {
+        const data = await apiRequest('/properties', { token });
         for (const prop of data.properties || []) {
           for (const sys of prop.systems || []) {
             flat.push({ ...sys, propertyName: prop.name });
           }
         }
-        setSystems(flat);
-        if (flat.length > 0) setSelectedSystemId(String(flat[0].id));
-      })
-      .catch((err) => setError(err.message));
-  }, []);
+      } catch {
+        flat = [];
+      }
+
+      if (flat.length === 0) {
+        try {
+          const techRes = await apiRequest('/technician/systems', { token });
+          flat = (techRes.systems || []).map((sys) => ({
+            ...sys,
+            propertyName: sys.property_name || 'System',
+          }));
+        } catch (techErr) {
+          if (!cancelled) {
+            setError(techErr.message || 'Unable to load systems for advisor.');
+            setLoadingSystems(false);
+          }
+          return;
+        }
+      }
+
+      if (cancelled) return;
+      setSystems(flat);
+      if (flat.length > 0) {
+        setSelectedSystemId(String(flat[0].id));
+      } else {
+        setError('No solar systems available for advisor.');
+      }
+      setLoadingSystems(false);
+    };
+
+    loadSystems();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
   useEffect(() => {
-    if (!selectedSystemId) return;
+    if (!selectedSystemId || !token) return;
+
+    let cancelled = false;
+    setLoadingInsights(true);
+    setError('');
+
     apiRequest(`/intelligence/${selectedSystemId}/insights`, { token })
       .then((data) => {
+        if (cancelled) return;
         setInsights({
           anomalies: data.anomalies || [],
           schedules: data.schedules || [],
         });
       })
-      .catch((err) => setError(err.message));
-  }, [selectedSystemId]);
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err.message || 'Failed to load advisor insights.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingInsights(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedSystemId, token]);
 
   const handleAsk = async (event) => {
     event.preventDefault();
@@ -159,7 +216,11 @@ function AdvisorPage() {
                 placeholder="Ask a question based on your energy logs..."
                 required
               />
-              <button type="submit" className="btn-primary" disabled={!selectedSystemId || sending}>
+              <button
+                type="submit"
+                className="btn-primary"
+                disabled={!selectedSystemId || sending || loadingSystems}
+              >
                 <Send size={16} /> {sending ? 'Thinking...' : 'Ask Advisor'}
               </button>
             </form>
@@ -172,7 +233,9 @@ function AdvisorPage() {
                 <CalendarClock size={18} style={{ verticalAlign: 'middle', marginRight: 6 }} />
                 Smart Schedule Recommendations
               </h2>
-              {insights.schedules.length === 0 ? (
+              {loadingInsights ? (
+                <p className="empty-state">Loading schedules...</p>
+              ) : insights.schedules.length === 0 ? (
                 <p className="empty-state">No flexible appliances configured yet.</p>
               ) : (
                 <div className="systems-grid">
@@ -192,7 +255,9 @@ function AdvisorPage() {
                 <AlertTriangle size={18} style={{ verticalAlign: 'middle', marginRight: 6 }} />
                 Anomaly Detection
               </h2>
-              {insights.anomalies.length === 0 ? (
+              {loadingInsights ? (
+                <p className="empty-state">Checking recent energy logs...</p>
+              ) : insights.anomalies.length === 0 ? (
                 <p className="empty-state">No unusual readings detected in recent logs.</p>
               ) : (
                 <div className="stack-form" style={{ marginTop: 12 }}>

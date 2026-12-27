@@ -15,10 +15,10 @@
 
 /* --- Hero Section --- */
 .hero-section {
-  padding: 72px 0 64px;
+  padding: 76px 0 68px;
   background:
-    radial-gradient(circle at 82% 24%, rgba(74, 222, 128, 0.14), transparent 46%),
-    radial-gradient(circle at 12% 72%, rgba(245, 158, 11, 0.09), transparent 42%);
+    radial-gradient(circle at 82% 24%, rgba(74, 222, 128, 0.15), transparent 48%),
+    radial-gradient(circle at 12% 72%, rgba(245, 158, 11, 0.1), transparent 44%);
 }
 
 .hero-grid {
@@ -35,7 +35,7 @@
   padding: 6px 14px;
   border-radius: 999px;
   background-color: var(--accent-green-dim);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-focus);
   color: var(--accent-green);
   font-size: 0.85rem;
   font-weight: 600;
@@ -43,15 +43,18 @@
 }
 
 .hero-title {
-  font-size: clamp(2.2rem, 4.2vw, 3.4rem);
-  line-height: 1.15;
+  font-size: clamp(2.25rem, 4.2vw, 3.45rem);
+  line-height: 1.12;
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   margin-bottom: 16px;
 }
 
 .hero-title span {
-  color: var(--accent-green);
+  background: linear-gradient(90deg, var(--accent-green), #86efac);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .hero-subtitle {
@@ -71,14 +74,15 @@
 .hero-metrics {
   display: flex;
   flex-wrap: wrap;
-  gap: 24px;
-  padding-top: 20px;
+  gap: 28px;
+  padding-top: 22px;
   border-top: 1px solid var(--border-subtle);
 }
 
 .hero-metric-item strong {
   display: block;
-  font-size: 1.12rem;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
   color: var(--text-primary);
 }
 
@@ -89,12 +93,22 @@
 
 /* --- Hero Visual Image Card --- */
 .hero-visual-card {
-  background: linear-gradient(145deg, #0f2018, #08120e);
+  position: relative;
+  background: linear-gradient(155deg, rgba(20, 40, 30, 0.95), #08120e);
   border: 1px solid var(--border-focus);
   border-radius: var(--radius-lg);
   padding: 20px;
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-glow-green), var(--shadow-card);
   overflow: hidden;
+}
+
+.hero-visual-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-green), var(--accent-solar), transparent);
+  opacity: 0.8;
 }
 
 .hero-visual-image {
@@ -120,7 +134,7 @@
 
 /* --- Quick Highlights Section --- */
 .section-block {
-  padding: 60px 0;
+  padding: 64px 0;
 }
 
 .section-header {
@@ -130,6 +144,7 @@
 
 .section-header h2 {
   font-size: clamp(1.6rem, 2.8vw, 2.2rem);
+  letter-spacing: -0.02em;
   margin-bottom: 10px;
 }
 
@@ -144,16 +159,18 @@
 }
 
 .highlight-card {
-  background-color: var(--bg-card);
+  background: linear-gradient(180deg, rgba(16, 30, 23, 0.9) 0%, var(--bg-card) 100%);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   padding: 24px;
-  transition: transform var(--transition-fast), border-color var(--transition-fast);
+  box-shadow: var(--shadow-card);
+  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .highlight-card:hover {
   transform: translateY(-3px);
   border-color: var(--border-focus);
+  box-shadow: var(--shadow-glow-green);
 }
 
 .highlight-card h3 {

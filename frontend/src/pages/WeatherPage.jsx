@@ -1,3 +1,8 @@
+// ============================================================================
+// SOLARIS AI - Dedicated Solar Weather Page
+// Loads monitored systems for both standard users and technicians.
+// ============================================================================
+
 import { useEffect, useState } from 'react';
 import { CloudSun } from 'lucide-react';
 import Navbar from '../components/Navbar';
@@ -12,33 +17,90 @@ function WeatherPage() {
   const [systems, setSystems] = useState([]);
   const [selectedSystemId, setSelectedSystemId] = useState('');
   const [weather, setWeather] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (!token) {
       setError('Please sign in to view solar weather forecasts.');
+      setLoading(false);
       return;
     }
-    apiRequest('/properties', { token })
-      .then((data) => {
-        const flat = [];
+
+    let cancelled = false;
+
+    const loadSystems = async () => {
+      setLoading(true);
+      setError('');
+      let flat = [];
+
+      try {
+        const data = await apiRequest('/properties', { token });
         for (const prop of data.properties || []) {
           for (const sys of prop.systems || []) {
             flat.push({ ...sys, propertyName: prop.name });
           }
         }
-        setSystems(flat);
-        if (flat.length > 0) setSelectedSystemId(String(flat[0].id));
-      })
-      .catch((err) => setError(err.message));
-  }, []);
+      } catch {
+        flat = [];
+      }
+
+      if (flat.length === 0) {
+        try {
+          const techRes = await apiRequest('/technician/systems', { token });
+          flat = (techRes.systems || []).map((sys) => ({
+            ...sys,
+            propertyName: sys.property_name || 'System',
+          }));
+        } catch (techErr) {
+          if (!cancelled) {
+            setError(techErr.message || 'Unable to load systems for weather forecast.');
+            setLoading(false);
+          }
+          return;
+        }
+      }
+
+      if (cancelled) return;
+      setSystems(flat);
+      if (flat.length > 0) {
+        setSelectedSystemId(String(flat[0].id));
+      } else {
+        setLoading(false);
+      }
+    };
+
+    loadSystems();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
   useEffect(() => {
-    if (!selectedSystemId) return;
+    if (!selectedSystemId || !token) return;
+
+    let cancelled = false;
+    setLoading(true);
+    setError('');
+
     apiRequest(`/intelligence/${selectedSystemId}/insights`, { token })
-      .then((data) => setWeather(data.weather || null))
-      .catch((err) => setError(err.message));
-  }, [selectedSystemId]);
+      .then((data) => {
+        if (cancelled) return;
+        setWeather(data.weather || null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err.message || 'Failed to load weather forecast.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedSystemId, token]);
 
   return (
     <div className="page-shell">
@@ -70,8 +132,11 @@ function WeatherPage() {
 
         {error && <div className="auth-error">{error}</div>}
         <WeatherForecastCard weather={weather} />
-        {!weather && !error && (
+        {loading && !error && (
           <p className="empty-state">Loading weather forecast...</p>
+        )}
+        {!loading && !error && !weather && (
+          <p className="empty-state">No solar systems available for weather forecast.</p>
         )}
       </main>
       <Footer />

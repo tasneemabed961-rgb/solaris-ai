@@ -20,6 +20,7 @@
 .dashboard-topbar h1 {
   font-size: 1.85rem;
   font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .dashboard-controls {
@@ -37,6 +38,7 @@
   border-radius: 999px;
   font-size: 0.78rem;
   font-weight: 600;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   background-color: var(--accent-solar-dim);
   color: var(--accent-solar);
@@ -51,10 +53,29 @@
 }
 
 .kpi-card {
-  background-color: var(--bg-card);
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(18, 34, 26, 0.88) 0%, var(--bg-card) 100%);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   padding: 20px;
+  box-shadow: var(--shadow-card);
+  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(74, 222, 128, 0.45), transparent);
+  opacity: 0.65;
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(74, 222, 128, 0.32);
+  box-shadow: var(--shadow-glow-green);
 }
 
 .kpi-label {
@@ -63,13 +84,16 @@
   justify-content: space-between;
   color: var(--text-secondary);
   font-size: 0.85rem;
+  font-weight: 500;
   margin-bottom: 10px;
 }
 
 .kpi-value {
-  font-size: 1.7rem;
+  font-size: 1.75rem;
   font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .kpi-sub {
@@ -79,11 +103,12 @@
 }
 
 .chart-card {
-  background-color: var(--bg-card);
+  background: linear-gradient(180deg, rgba(16, 30, 23, 0.9) 0%, var(--bg-card) 100%);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   padding: 24px;
   margin-bottom: 24px;
+  box-shadow: var(--shadow-card);
 }
 
 .chart-header {
@@ -97,6 +122,7 @@
 
 .chart-header h2 {
   font-size: 1.1rem;
+  font-weight: 600;
 }
 
 .chart-wrapper {
@@ -112,14 +138,17 @@
 
 .status-pill-good {
   color: var(--status-good);
+  font-weight: 600;
 }
 
 .status-pill-warning {
   color: var(--status-warning);
+  font-weight: 600;
 }
 
 .status-pill-critical {
   color: var(--status-critical);
+  font-weight: 600;
 }
 
 @media (max-width: 1024px) {

@@ -3,10 +3,19 @@
    ========================================================================== */
 
 .footer {
-  background-color: var(--bg-sidebar);
+  position: relative;
+  background: linear-gradient(180deg, rgba(11, 22, 17, 0.96) 0%, var(--bg-sidebar) 100%);
   border-top: 1px solid var(--border-subtle);
-  padding: 40px 0 28px;
+  padding: 42px 0 28px;
   margin-top: auto;
+}
+
+.footer::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(74, 222, 128, 0.35), transparent);
 }
 
 .footer-inner {
@@ -20,12 +29,13 @@
 }
 
 .footer-brand {
-  max-width: 360px;
+  max-width: 380px;
 }
 
 .footer-title {
-  font-size: 1.05rem;
+  font-size: 1.06rem;
   font-weight: 700;
+  letter-spacing: -0.015em;
   margin-bottom: 6px;
 }
 
@@ -39,22 +49,41 @@
 .footer-disclaimer {
   color: var(--text-muted);
   font-size: 0.82rem;
+  line-height: 1.55;
 }
 
 .footer-links {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 20px;
 }
 
 .footer-link {
+  position: relative;
   color: var(--text-secondary);
   font-size: 0.9rem;
+  font-weight: 500;
   transition: color var(--transition-fast);
+}
+
+.footer-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  width: 0;
+  height: 1.5px;
+  background-color: var(--accent-green);
+  transition: width var(--transition-fast);
 }
 
 .footer-link:hover {
   color: var(--accent-green);
+}
+
+.footer-link:hover::after {
+  width: 100%;
 }
 
 .footer-bottom {
@@ -65,4 +94,5 @@
   padding-top: 20px;
   color: var(--text-muted);
   font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
 }

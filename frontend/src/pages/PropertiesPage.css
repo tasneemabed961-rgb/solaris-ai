@@ -1,5 +1,6 @@
 /* ==========================================================================
    SOLARIS AI - Properties & Solar Systems Page Styles
+   Shared layout for Properties, Technician Console, Weather, and Advisor.
    ========================================================================== */
 
 .properties-main {
@@ -19,6 +20,7 @@
 .properties-header h1 {
   font-size: 1.85rem;
   font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .properties-header p {
@@ -34,14 +36,27 @@
 }
 
 .panel-card {
-  background-color: var(--bg-card);
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(17, 32, 25, 0.92) 0%, var(--bg-card) 100%);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   padding: 24px;
+  box-shadow: var(--shadow-card);
+}
+
+.panel-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(74, 222, 128, 0.45), transparent);
+  opacity: 0.7;
 }
 
 .panel-card h2 {
   font-size: 1.1rem;
+  font-weight: 600;
   margin-bottom: 16px;
 }
 
@@ -58,10 +73,13 @@
 }
 
 .property-card {
-  background-color: var(--bg-card);
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(16, 30, 23, 0.9) 0%, var(--bg-card) 100%);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   padding: 22px;
+  box-shadow: var(--shadow-card);
 }
 
 .property-card-top {
@@ -79,37 +97,51 @@
 }
 
 .type-badge {
-  font-size: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   padding: 4px 10px;
   border-radius: 999px;
   background-color: var(--accent-green-dim);
   color: var(--accent-green);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid rgba(74, 222, 128, 0.25);
 }
 
 .systems-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
   gap: 12px;
   margin-top: 12px;
 }
 
 .system-tile {
-  background-color: var(--bg-sidebar);
+  background: linear-gradient(180deg, rgba(11, 21, 16, 0.95) 0%, var(--bg-sidebar) 100%);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
-  padding: 14px;
+  padding: 15px;
+  font-variant-numeric: tabular-nums;
+  transition: transform var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.system-tile:hover {
+  transform: translateY(-2px);
+  border-color: rgba(74, 222, 128, 0.32);
+  background-color: var(--bg-card-hover);
 }
 
 .system-tile h4 {
   font-size: 0.96rem;
+  font-weight: 600;
   margin-bottom: 6px;
 }
 
 .system-tile p {
   color: var(--text-secondary);
-  font-size: 0.82rem;
+  font-size: 0.83rem;
+  line-height: 1.5;
 }
 
 .empty-state {

@@ -27,7 +27,9 @@ async function loadSystemContext(systemId, user) {
   );
 
   if (sysRows.length === 0) return { error: 'Solar system not found.', status: 404 };
-  if (user.role !== 'admin' && sysRows[0].user_id !== user.id) {
+
+  const isPrivileged = ['admin', 'technician'].includes(user.role);
+  if (!isPrivileged && sysRows[0].user_id !== user.id) {
     return { error: 'Access denied.', status: 403 };
   }
 

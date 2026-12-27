@@ -3,7 +3,8 @@
    ============================================================================ */
 
 .simulator-main {
-  padding: 32px 0 56px;
+  flex: 1;
+  padding: 36px 0 60px;
 }
 
 .simulator-header {
@@ -15,6 +16,10 @@
   margin-bottom: 24px;
 }
 
+.simulator-header h1 {
+  letter-spacing: -0.02em;
+}
+
 .simulator-grid {
   display: grid;
   grid-template-columns: 380px 1fr;
@@ -23,17 +28,30 @@
 }
 
 .sim-panel {
-  background: var(--bg-card, #0e1a14);
-  border: 1px solid rgba(74, 222, 128, 0.16);
-  border-radius: 16px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(17, 32, 25, 0.92) 0%, var(--bg-card, #0e1a14) 100%);
+  border: 1px solid var(--border-subtle, rgba(74, 222, 128, 0.16));
+  border-radius: var(--radius-md, 16px);
   padding: 22px;
   display: flex;
   flex-direction: column;
   gap: 16px;
+  box-shadow: var(--shadow-card);
+}
+
+.sim-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(74, 222, 128, 0.45), transparent);
+  opacity: 0.7;
 }
 
 .sim-panel h2 {
   font-size: 1.15rem;
+  font-weight: 600;
   margin: 0;
 }
 
@@ -50,28 +68,44 @@
 }
 
 .compare-box {
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(74, 222, 128, 0.14);
-  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(11, 21, 16, 0.94) 0%, var(--bg-sidebar, #09120e) 100%);
+  border: 1px solid var(--border-subtle, rgba(74, 222, 128, 0.14));
+  border-radius: var(--radius-md, 12px);
   padding: 18px;
+  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.compare-box:hover {
+  transform: translateY(-2px);
+  border-color: rgba(74, 222, 128, 0.32);
+}
+
+.compare-box:last-child {
+  border-color: rgba(74, 222, 128, 0.32);
+  box-shadow: var(--shadow-glow-green);
 }
 
 .compare-box h4 {
   margin: 0 0 8px;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
+  font-weight: 600;
   color: var(--text-secondary, #94a39b);
 }
 
 .compare-stat {
-  font-size: 1.7rem;
+  font-size: 1.75rem;
   font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
 }
 
 .compare-meta {
   margin: 8px 0 0;
   font-size: 0.85rem;
   color: var(--text-muted, #6f8278);
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 920px) {

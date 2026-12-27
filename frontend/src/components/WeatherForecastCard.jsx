@@ -1,11 +1,17 @@
+// ============================================================================
+// SOLARIS AI - Standalone Weather & Solar Forecast Card
+// Displays tomorrow's Open-Meteo forecast cleanly on the Weather page.
+// ============================================================================
+
 function WeatherForecastCard({ weather }) {
   if (!weather || !weather.tomorrow) {
     return null;
   }
 
   const { city, tomorrow } = weather;
-  const isLow = tomorrow.cloudCoverPct >= 60;
-  const isModerate = tomorrow.cloudCoverPct >= 30 && tomorrow.cloudCoverPct < 60;
+  const cloudCover = Number(tomorrow.cloudCoverPct) || 0;
+  const isLow = cloudCover >= 60;
+  const isModerate = cloudCover >= 30 && cloudCover < 60;
 
   const badgeText = isLow
     ? 'Low Solar Expected'
@@ -13,14 +19,33 @@ function WeatherForecastCard({ weather }) {
       ? 'Moderate Solar Expected'
       : 'High Solar Expected';
 
-  const badgeColor = isLow ? '#ef4444' : isModerate ? '#f59e0b' : '#22c55e';
+  const tone = isLow
+    ? {
+        color: 'var(--status-critical)',
+        bg: 'rgba(248, 113, 113, 0.14)',
+        border: 'rgba(248, 113, 113, 0.35)',
+      }
+    : isModerate
+      ? {
+          color: 'var(--accent-solar)',
+          bg: 'var(--accent-solar-dim)',
+          border: 'rgba(245, 158, 11, 0.35)',
+        }
+      : {
+          color: 'var(--status-good)',
+          bg: 'var(--accent-green-dim)',
+          border: 'rgba(74, 222, 128, 0.35)',
+        };
+
+  const solarKwhM2 = ((Number(tomorrow.radiationMjM2) || 0) * 0.2778).toFixed(1);
 
   return (
     <section
       className="panel-card"
       style={{
-        marginBottom: 20,
-        borderLeft: `4px solid ${badgeColor}`,
+        marginBottom: 22,
+        borderLeft: `3px solid ${tone.color}`,
+        boxShadow: 'var(--shadow-glow-green), var(--shadow-card)',
       }}
     >
       <div
@@ -29,21 +54,29 @@ function WeatherForecastCard({ weather }) {
           justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
-          gap: 10,
-          marginBottom: 12,
+          gap: 12,
+          marginBottom: 14,
         }}
       >
-        <h3 style={{ margin: 0 }}>
-          Tomorrow Weather &amp; Solar Forecast ({city})
-        </h3>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+          <h3 style={{ margin: 0, fontSize: '1.12rem', fontWeight: 700, letterSpacing: '-0.015em' }}>
+            Tomorrow Weather &amp; Solar Forecast
+          </h3>
+          <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+            {city || 'Local Site'}
+          </span>
+        </div>
+
         <span
           style={{
-            background: `${badgeColor}22`,
-            color: badgeColor,
-            padding: '4px 12px',
+            backgroundColor: tone.bg,
+            color: tone.color,
+            border: `1px solid ${tone.border}`,
+            padding: '5px 13px',
             borderRadius: 999,
-            fontSize: '0.85rem',
+            fontSize: '0.8rem',
             fontWeight: 600,
+            letterSpacing: '0.02em',
           }}
         >
           {badgeText}
@@ -52,31 +85,49 @@ function WeatherForecastCard({ weather }) {
 
       <div className="systems-grid">
         <div className="system-tile">
-          <div className="compare-meta">Sunshine Hours</div>
-          <div className="compare-stat">{tomorrow.sunshineHours} h</div>
+          <div className="compare-meta" style={{ marginTop: 0 }}>Sunshine Hours</div>
+          <div className="compare-stat" style={{ marginTop: 6 }}>{tomorrow.sunshineHours} h</div>
         </div>
 
         <div className="system-tile">
-          <div className="compare-meta">Cloud Cover</div>
-          <div className="compare-stat">{tomorrow.cloudCoverPct}%</div>
+          <div className="compare-meta" style={{ marginTop: 0 }}>Solar Radiation</div>
+          <div className="compare-stat" style={{ marginTop: 6, color: 'var(--accent-solar)' }}>
+            {solarKwhM2} kWh/m²
+          </div>
         </div>
 
         <div className="system-tile">
-          <div className="compare-meta">Max Temperature</div>
-          <div className="compare-stat">{tomorrow.tempMaxC}°C</div>
+          <div className="compare-meta" style={{ marginTop: 0 }}>Cloud Cover</div>
+          <div className="compare-stat" style={{ marginTop: 6 }}>{cloudCover}%</div>
         </div>
 
         <div className="system-tile">
-          <div className="compare-meta">Date</div>
-          <div className="compare-stat" style={{ fontSize: '1.05rem' }}>
+          <div className="compare-meta" style={{ marginTop: 0 }}>Max Temperature</div>
+          <div className="compare-stat" style={{ marginTop: 6 }}>{tomorrow.tempMaxC}°C</div>
+        </div>
+
+        <div className="system-tile">
+          <div className="compare-meta" style={{ marginTop: 0 }}>Date</div>
+          <div className="compare-stat" style={{ marginTop: 6, fontSize: '1.05rem', color: 'var(--text-secondary)' }}>
             {tomorrow.date}
           </div>
         </div>
       </div>
 
-      <p style={{ marginTop: 12, marginBottom: 0, color: 'var(--text-secondary)' }}>
-        {tomorrow.outlook}
-      </p>
+      {tomorrow.outlook && (
+        <p
+          style={{
+            marginTop: 14,
+            marginBottom: 0,
+            paddingTop: 12,
+            borderTop: '1px solid var(--border-subtle)',
+            color: 'var(--text-secondary)',
+            fontSize: '0.9rem',
+          }}
+        >
+          {tomorrow.outlook}
+        </p>
+      )}
     </section>
   );
 }

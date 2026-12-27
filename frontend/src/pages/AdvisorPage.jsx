@@ -3,7 +3,8 @@
 // ============================================================================
 
 import { useEffect, useState } from 'react';
-import { AlertTriangle, CalendarClock, Send, Sparkles } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { AlertTriangle, CalendarClock, CloudSun, Send, Sparkles } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { apiRequest } from '../services/api';
@@ -12,6 +13,7 @@ import './PropertiesPage.css';
 
 function AdvisorPage() {
   const token = localStorage.getItem('solaris_token');
+  const navigate = useNavigate();
 
   // --- State ---
   const [systems, setSystems] = useState([]);
@@ -44,12 +46,12 @@ function AdvisorPage() {
   useEffect(() => {
     if (!selectedSystemId) return;
     apiRequest(`/intelligence/${selectedSystemId}/insights`, { token })
-      .then((data) =>
+      .then((data) => {
         setInsights({
           anomalies: data.anomalies || [],
           schedules: data.schedules || [],
-        })
-      )
+        });
+      })
       .catch((err) => setError(err.message));
   }, [selectedSystemId]);
 
@@ -90,20 +92,30 @@ function AdvisorPage() {
             <h1>AI Energy Advisor &amp; Optimizer</h1>
             <p>Grounded answers, flexible schedules, and statistical anomaly flags.</p>
           </div>
-          {systems.length > 0 && (
-            <select
-              className="form-select"
-              style={{ width: 'auto', minWidth: 220 }}
-              value={selectedSystemId}
-              onChange={(e) => setSelectedSystemId(e.target.value)}
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            {systems.length > 0 && (
+              <select
+                className="form-select"
+                style={{ width: 'auto', minWidth: 220 }}
+                value={selectedSystemId}
+                onChange={(e) => setSelectedSystemId(e.target.value)}
+              >
+                {systems.map((sys) => (
+                  <option key={sys.id} value={sys.id}>
+                    {sys.propertyName} — {sys.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            <button
+              type="button"
+              className="btn-secondary"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+              onClick={() => navigate('/weather')}
             >
-              {systems.map((sys) => (
-                <option key={sys.id} value={sys.id}>
-                  {sys.propertyName} — {sys.name}
-                </option>
-              ))}
-            </select>
-          )}
+              <CloudSun size={16} /> Weather Forecast
+            </button>
+          </div>
         </header>
 
         {error && <div className="auth-error">{error}</div>}

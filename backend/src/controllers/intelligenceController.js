@@ -9,6 +9,7 @@ const {
   buildSchedules,
   answerAdvisorQuestion,
 } = require('../services/intelligenceService');
+const { getSolarWeatherForecast } = require('../services/weatherService');
 
 const advisorSchema = z.object({
   question: z.string().trim().min(2).max(600),
@@ -16,7 +17,7 @@ const advisorSchema = z.object({
 
 async function loadSystemContext(systemId, user) {
   const [sysRows] = await pool.query(
-    `SELECT s.id, s.name, p.user_id, b.min_soc_pct
+    `SELECT s.id, s.name, p.user_id, p.name AS property_name, p.city, b.min_soc_pct
      FROM solar_systems s
      INNER JOIN properties p ON p.id = s.property_id
      LEFT JOIN batteries b ON b.system_id = s.id
@@ -60,11 +61,14 @@ async function loadSystemContext(systemId, user) {
     context: {
       systemId: sysRows[0].id,
       systemName: sysRows[0].name,
+      propertyName: sysRows[0].property_name,
+      location: sysRows[0].city || sysRows[0].property_name || sysRows[0].name,
       latest,
       totals,
       appliancesCount: appliances.length,
       schedulesCount: schedules.length,
       anomaliesCount: anomalies.length,
+      schedules,
     },
     anomalies,
     schedules,
@@ -80,11 +84,19 @@ async function getInsights(req, res, next) {
       return res.status(result.status).json({ status: 'error', message: result.error });
     }
 
+    let weather = null;
+    try {
+      weather = await getSolarWeatherForecast(result.context.location || 'beirut');
+    } catch (_err) {
+      weather = null;
+    }
+
     return res.status(200).json({
       status: 'ok',
       anomalies: result.anomalies,
       schedules: result.schedules,
       totals: result.context.totals,
+      weather,
     });
   } catch (error) {
     return next(error);

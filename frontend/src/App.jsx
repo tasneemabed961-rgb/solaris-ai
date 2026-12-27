@@ -16,6 +16,7 @@ import SimulatorPage from './pages/SimulatorPage';
 import AdvisorPage from './pages/AdvisorPage';
 import AdminPage from './pages/AdminPage';
 import TechnicianPage from './pages/TechnicianPage';
+import WeatherPage from './pages/WeatherPage';
 
 function App() {
   return (
@@ -26,6 +27,7 @@ function App() {
         <Route path="/faq" element={<FaqPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/weather" element={<WeatherPage />} />
 
         <Route
           path="/dashboard"

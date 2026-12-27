@@ -68,6 +68,9 @@ function Navbar() {
               <NavLink to="/advisor" className={({ isActive }) => (isActive ? 'navbar-link active' : 'navbar-link')}>
                 Advisor
               </NavLink>
+              <NavLink to="/weather" className={({ isActive }) => (isActive ? 'navbar-link active' : 'navbar-link')}>
+                Weather
+              </NavLink>
               <NavLink to="/faq" className={({ isActive }) => (isActive ? 'navbar-link active' : 'navbar-link')}>
                 FAQ
               </NavLink>
@@ -88,6 +91,9 @@ function Navbar() {
               </NavLink>
               <NavLink to="/advisor" className={({ isActive }) => (isActive ? 'navbar-link active' : 'navbar-link')}>
                 Advisor
+              </NavLink>
+              <NavLink to="/weather" className={({ isActive }) => (isActive ? 'navbar-link active' : 'navbar-link')}>
+                Weather
               </NavLink>
               <NavLink to="/faq" className={({ isActive }) => (isActive ? 'navbar-link active' : 'navbar-link')}>
                 FAQ

@@ -1,7 +1,10 @@
 // ============================================================================
 // SOLARIS AI - Intelligence, Anomaly Detection, Scheduling & Advisor Service
-// Produces explainable, DB-grounded outputs with deterministic fallbacks.
+// English-only intent-aware fallback + Weather Forecast + Gemini/OpenAI.
 // ============================================================================
+
+const { getSolarWeatherForecast } = require('./weatherService');
+const { askGeminiAdvisor } = require('./aiAdvisorService');
 
 /**
  * Computes simple statistical anomalies from recent energy logs.
@@ -19,7 +22,6 @@ function detectAnomalies(logs = [], minSocPct = 20) {
   const latestSolar = Number(latest.solar_kw || 0);
   const latestSoc = Number(latest.battery_soc_pct ?? 100);
 
-  // 1. Sudden load spike relative to historical average
   if (avgLoad > 0 && latestLoad > avgLoad * 1.65) {
     anomalies.push({
       detected_at: latest.recorded_at,
@@ -33,7 +35,6 @@ function detectAnomalies(logs = [], minSocPct = 20) {
     });
   }
 
-  // 2. Low battery SOC approaching or below configured minimum
   if (latestSoc <= Number(minSocPct) + 5) {
     anomalies.push({
       detected_at: latest.recorded_at,
@@ -47,7 +48,6 @@ function detectAnomalies(logs = [], minSocPct = 20) {
     });
   }
 
-  // 3. Daytime solar drop check
   const hour = new Date(latest.recorded_at).getHours();
   if (hour >= 10 && hour <= 15 && latestSolar < 0.35) {
     anomalies.push({
@@ -91,78 +91,189 @@ function buildSchedules(appliances = [], peakSolarHours = '10:30 - 14:30') {
 }
 
 /**
- * Grounded AI Advisor answer using real DB metrics.
- * Uses OpenAI-compatible API if OPENAI_API_KEY is set on backend; otherwise rule-based fallback.
+ * English-only, intent-aware fallback answer grounded in DB telemetry and schedules.
+ */
+function buildSmartFallbackAnswer({ question, context, weather }) {
+  const q = String(question || '').trim().toLowerCase();
+  const {
+    systemName,
+    latest,
+    totals,
+    schedules = [],
+    schedulesCount = 0,
+    anomaliesCount = 0,
+  } = context;
+
+  const soc = latest?.battery_soc_pct ?? null;
+  const loadKw = Number(latest?.load_kw ?? 0);
+  const solarKw = Number(latest?.solar_kw ?? 0);
+
+  const asksWeather = /(weather|cloud|sun|forecast|rain|tomorrow|temp)/.test(q);
+  const asksBattery = /(battery|soc|charge|night|last|enough|backup)/.test(q);
+  const asksSolar = /(solar|production|generate|generation|panel|kwh|grid|total)/.test(q);
+  const asksAnomaly = /(anomal|fault|issue|problem|error|alert|warning)/.test(q);
+  const asksAppliance = /(wash|machine|dishwasher|iron|heater|ac|air|schedule|flexible|best time|run|appliance)/.test(q);
+
+  if (asksWeather) {
+    if (!weather?.tomorrow) {
+      return 'Weather forecast is unavailable right now. Open the Weather Forecast page to retry.';
+    }
+    const t = weather.tomorrow;
+    return `Tomorrow (${weather.city}, ${t.date}): ${t.sunshineHours}h sunshine, ${t.cloudCoverPct}% cloud cover, max ${t.tempMaxC}°C. ${t.outlook}.`;
+  }
+
+  if (asksAppliance) {
+    const matched = schedules.find((s) =>
+      q
+        .split(/\s+/)
+        .some(
+          (word) =>
+            word.length > 3 &&
+            String(s.appliance_name || '').toLowerCase().includes(word)
+        )
+    );
+    if (matched) {
+      return `For ${matched.appliance_name} (${matched.priority} load), the scheduled window is ${matched.recommended_window}. ${matched.explanation}`;
+    }
+    const firstWindow = schedules[0]?.recommended_window || '10:30 - 14:30';
+    return `Best window for flexible appliances on ${systemName} is ${firstWindow} (${schedulesCount} flexible schedule(s) configured).`;
+  }
+
+  if (asksBattery) {
+    if (soc === null) {
+      return `No battery SOC reading is available for ${systemName}. Run a 24h simulation first.`;
+    }
+    const note =
+      soc >= 70
+        ? 'healthy for typical overnight loads'
+        : soc >= 40
+          ? 'moderate; limit optional loads overnight'
+          : 'low; reduce non-essential loads or use backup power';
+    return `Battery SOC on ${systemName} is ${soc}% (current load: ${loadKw} kW) — ${note}.`;
+  }
+
+  if (asksSolar) {
+    return `Last 24h on ${systemName}: Solar ${totals.solarKwh} kWh, Load ${totals.loadKwh} kWh, Grid import ${totals.gridKwh} kWh. Current solar output: ${solarKw} kW.`;
+  }
+
+  if (asksAnomaly) {
+    return anomaliesCount === 0
+      ? `No anomalies are flagged on ${systemName}.`
+      : `${anomaliesCount} anomaly flag(s) detected on ${systemName}. Check Anomaly Detection for details.`;
+  }
+
+  return `Snapshot for ${systemName}: Solar ${solarKw} kW, Load ${loadKw} kW, Battery SOC ${soc ?? 'N/A'}%. Ask about a specific appliance, battery SOC, 24h totals, anomalies, or weather.`;
+}
+
+/**
+ * Grounded AI Advisor answer using real DB metrics + Open-Meteo weather forecast.
+ * Priority: Gemini API -> OpenAI API -> English-only intent-aware fallback.
  */
 async function answerAdvisorQuestion({ question, context }) {
   const q = String(question || '').trim();
-  const { systemName, latest, totals, appliancesCount, schedulesCount, anomaliesCount } = context;
+  const {
+    systemName,
+    propertyName,
+    location,
+    latest,
+    totals,
+    appliancesCount,
+    schedulesCount,
+    anomaliesCount,
+  } = context;
 
-  const fallbackAnswer = [
-    `System: ${systemName} (source: ${latest?.data_source || 'none'}).`,
-    latest
-      ? `Latest reading at ${new Date(latest.recorded_at).toLocaleString()}: Solar ${latest.solar_kw} kW, Load ${latest.load_kw} kW, Battery SOC ${latest.battery_soc_pct ?? 'N/A'}%.`
-      : 'No telemetry logs exist yet; run a 24h simulation first.',
-    `24h totals: Solar ${totals.solarKwh} kWh, Load ${totals.loadKwh} kWh, Grid import ${totals.gridKwh} kWh.`,
-    `Active context: ${appliancesCount} appliances, ${schedulesCount} flexible schedules, ${anomaliesCount} detected anomalies.`,
-    'Recommendation: run flexible high-wattage appliances during midday solar peaks to reduce battery depletion.',
-  ].join(' ');
-
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    return {
-      answer: fallbackAnswer,
-      source: 'rule_engine_fallback',
-      grounded_metrics: { latest, totals },
-    };
+  // 1) Fetch tomorrow's weather & solar forecast
+  let weather = null;
+  try {
+    weather = await getSolarWeatherForecast(location || propertyName || systemName || 'beirut');
+  } catch (_err) {
+    weather = null;
   }
 
+  // 2) Try Gemini AI first (only if GEMINI_API_KEY is set in backend/.env)
   try {
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
+    const geminiText = await askGeminiAdvisor({
+      question: q,
+      systemContext: {
+        systemName,
+        latestReading: latest,
+        totals24h: totals,
+        appliancesCount,
+        schedulesCount,
+        anomaliesCount,
       },
-      body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
-        temperature: 0.2,
-        messages: [
-          {
-            role: 'system',
-            content:
-              'You are SOLARIS AI Energy Advisor. Answer strictly using the provided database telemetry. Never invent readings or claim confirmed hardware faults.',
-          },
-          {
-            role: 'user',
-            content: `Context: ${JSON.stringify(context)}\nQuestion: ${q}`,
-          },
-        ],
-      }),
+      weather,
     });
 
-    if (!response.ok) {
+    if (geminiText) {
       return {
-        answer: fallbackAnswer,
-        source: 'rule_engine_fallback',
+        answer: geminiText,
+        source: 'gemini_ai',
         grounded_metrics: { latest, totals },
+        weather,
       };
     }
-
-    const data = await response.json();
-    const text = data?.choices?.[0]?.message?.content?.trim();
-    return {
-      answer: text || fallbackAnswer,
-      source: text ? 'llm_grounded' : 'rule_engine_fallback',
-      grounded_metrics: { latest, totals },
-    };
   } catch (_err) {
-    return {
-      answer: fallbackAnswer,
-      source: 'rule_engine_fallback',
-      grounded_metrics: { latest, totals },
-    };
+    // Fall through
   }
+
+  // 3) Optional OpenAI fallback (only if OPENAI_API_KEY is set in backend/.env)
+  const openaiKey = process.env.OPENAI_API_KEY;
+  if (openaiKey) {
+    try {
+      const response = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${openaiKey}`,
+        },
+        body: JSON.stringify({
+          model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+          temperature: 0.2,
+          messages: [
+            {
+              role: 'system',
+              content:
+                'You are SOLARIS AI Energy Advisor. Answer concisely in English strictly using the provided database telemetry and schedules. Never invent readings or claim confirmed hardware faults.',
+            },
+            {
+              role: 'user',
+              content: `Context: ${JSON.stringify({ ...context, weather })}\nQuestion: ${q}`,
+            },
+          ],
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        const text = data?.choices?.[0]?.message?.content?.trim();
+        if (text) {
+          return {
+            answer: text,
+            source: 'llm_grounded',
+            grounded_metrics: { latest, totals },
+            weather,
+          };
+        }
+      }
+    } catch (_err) {
+      // Fall through
+    }
+  }
+
+  // 4) English-only smart intent-aware fallback
+  const smartAnswer = buildSmartFallbackAnswer({
+    question: q,
+    context,
+    weather,
+  });
+
+  return {
+    answer: smartAnswer,
+    source: 'rule_engine_fallback',
+    grounded_metrics: { latest, totals },
+    weather,
+  };
 }
 
 module.exports = {
